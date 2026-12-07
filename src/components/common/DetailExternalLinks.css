@@ -17,35 +17,36 @@
 
 .detail-external-links-split {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.85rem 1.25rem;
+  align-items: stretch;
+  gap: 0.85rem;
 }
 
-.detail-external-links-split > .detail-external-links--section {
-  flex: 1 1 auto;
+.detail-external-links-panel {
+  flex: 1 1 0;
   min-width: 0;
-}
-
-.detail-external-links-aside {
-  flex: 0 1 22rem;
-  margin-left: auto;
-  max-width: 100%;
-  padding: 0.55rem 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.7rem 0.85rem;
   border: 1px solid #2d3340;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.03);
+}
+
+.detail-external-links-panel h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
 }
 
 @media (max-width: 720px) {
   .detail-external-links-split {
     flex-direction: column;
   }
+}
 
-  .detail-external-links-aside {
-    margin-left: 0;
-    width: 100%;
-  }
+.touch-phone-layout .detail-external-links-split {
+  flex-direction: column;
 }
 
 .detail-external-link-btn {

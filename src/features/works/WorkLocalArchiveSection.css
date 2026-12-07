@@ -1,3 +1,15 @@
+.work-local-archive-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.75rem;
+  margin-top: 0.15rem;
+}
+
+.work-local-archive-row > .work-local-archive-others {
+  display: contents;
+}
+
 .work-local-archive-drop {
   margin-top: 0.15rem;
   padding: 1rem 1.1rem;
@@ -5,6 +17,25 @@
   border-radius: 10px;
   background: #1a1d26;
   transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.work-local-archive-row > .work-local-archive-drop,
+.work-local-archive-row .work-local-archive-others li {
+  flex: 1 1 16rem;
+  min-width: min(100%, 16rem);
+  margin: 0;
+}
+
+.work-local-archive-row > .work-local-archive-drop {
+  margin-top: 0;
+}
+
+.work-local-archive-row .work-local-archive-others li {
+  padding: 1rem 1.1rem;
+}
+
+.work-local-archive-drop.has-owner {
+  border-top: 3px solid var(--owner-color, #6366f1);
 }
 
 .work-local-archive-drop.is-empty {
@@ -65,8 +96,8 @@
   padding: 0;
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.75rem;
 }
 
 .work-local-archive-others li {
@@ -81,7 +112,6 @@
 }
 
 .work-local-archive-others--readonly {
-  grid-template-columns: 1fr;
   margin-top: 0.35rem;
 }
 
@@ -100,4 +130,26 @@
   margin: 0.55rem 0 0;
   color: #f87171;
   font-size: 0.88rem;
+}
+
+@media (max-width: 720px) {
+  .work-local-archive-row {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .work-local-archive-others,
+  .work-local-archive-others--readonly {
+    grid-template-columns: 1fr;
+  }
+}
+
+.touch-phone-layout .work-local-archive-row {
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
+
+.touch-phone-layout .work-local-archive-others,
+.touch-phone-layout .work-local-archive-others--readonly {
+  grid-template-columns: 1fr;
 }

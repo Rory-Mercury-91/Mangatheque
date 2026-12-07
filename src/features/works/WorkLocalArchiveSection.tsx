@@ -1014,6 +1014,10 @@ export function WorkLocalArchiveSection({
     !isForcedComplete &&
     ((displayMissing != null && displayMissing > 0) ||
       myArchive?.statusFolder === LOCAL_ARCHIVE_INCOMPLETE_FOLDER);
+  const myOwner = myArchive
+    ? owners.find((item) => item.id === myArchive.ownerId)
+    : undefined;
+  const myOwnerColor = myOwner ? getOwnerColor(myOwner.name) : "#6b7280";
 
   return (
     <>
@@ -1120,15 +1124,22 @@ export function WorkLocalArchiveSection({
           </div>
         </div>
 
+        <div className="work-local-archive-row">
         <div
           ref={zoneRef}
           className={[
             "work-local-archive-drop",
+            myArchive ? "has-owner" : "",
             !loading && !myArchive ? "is-empty" : "",
             dragOver ? "is-dragover" : "",
           ]
             .filter(Boolean)
             .join(" ")}
+          style={
+            myArchive
+              ? ({ "--owner-color": myOwnerColor } as CSSProperties)
+              : undefined
+          }
         >
           {loading ? (
             <p className="work-local-archive-hint">Chargement…</p>
@@ -1199,6 +1210,7 @@ export function WorkLocalArchiveSection({
             })}
           </ul>
         ) : null}
+        </div>
 
         {sectionError ? (
           <p className="work-local-archive-error" role="alert">

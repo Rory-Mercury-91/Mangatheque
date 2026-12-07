@@ -23,7 +23,7 @@ export interface DetailExternalLinksProps {
   sectionId?: string;
   /**
    * stack : liens puis contenu en dessous.
-   * aside : contenu (ex. sources Mihon) dans un bloc à droite des liens.
+   * aside : deux encadrés côte à côte (liens et contenu), empilés sur mobile.
    */
   contentLayout?: "stack" | "aside";
 }
@@ -89,12 +89,15 @@ export function DetailExternalLinks({
       {contentLayout === "aside" ? (
         <div className="detail-external-links-split">
           {buttons.length > 0 ? (
-            <div className="detail-external-links detail-external-links--section">
-              {buttons}
+            <div className="detail-external-links-panel">
+              <h3>Liens</h3>
+              <div className="detail-external-links detail-external-links--section">
+                {buttons}
+              </div>
             </div>
           ) : null}
           {children ? (
-            <div className="detail-external-links-aside">{children}</div>
+            <div className="detail-external-links-panel">{children}</div>
           ) : null}
         </div>
       ) : (
