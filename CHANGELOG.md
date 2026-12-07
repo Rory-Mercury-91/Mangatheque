@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.3.15] - 2026-12-07
+
+### Ajouté
+- Fiche série : la liste des tomes se replie, et un bouton inverse l'ordre (le tome 1 reste en haut par défaut).
+- Contrôle : ordre des blocs des fiches lecture et animé, enregistré sur le compte.
+- Références : les sources Mihon sont dans un encadré à droite des liens.
+
+### Changé
+- La synchronisation au démarrage se fait en arrière-plan, sans fenêtre bloquante.
+- Les conflits tracker ne s'ouvrent que si un compteur a été modifié à la main. Sinon la valeur de l'API est conservée.
+- La zone Parution n'apparaît que pour les séries en suivi chapitres.
+
+### Corrigé
+- Sync Nautiljon : une couverture collector ne remplace plus celle d'un tome simple. Le script Tampermonkey 1.19.1 présélectionne l'édition simple.
+
 ## [1.3.14] - 2026-11-27
 
 ### Corrigé
