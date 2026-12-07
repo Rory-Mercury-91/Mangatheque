@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.16] - 2026-12-07
+
+### Changé
+- Références : Liens et Sources Mihon sont deux encadrés identiques, côte à côte (l'un sous l'autre sur mobile).
+- Archive locale : les dossiers du foyer s'affichent côte à côte (l'un sous l'autre sur mobile).
+
 ## [1.3.15] - 2026-12-07
 
 ### Ajouté
