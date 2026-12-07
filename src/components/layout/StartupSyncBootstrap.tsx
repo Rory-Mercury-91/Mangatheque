@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import { StartupSyncModal } from "@/features/startup/StartupSyncModal";
+import { useEffect, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   isDashboardReady,
@@ -10,7 +9,6 @@ import {
   isStartupSyncRunning,
   runStartupSyncPipeline,
   STARTUP_SYNC_DELAY_MS,
-  type StartupSyncProgress,
 } from "@/services/startupSyncService";
 import { isTrackerSyncBusy } from "@/services/tracker/trackerAutoSync";
 import { scheduleIdleTask } from "@/utils/scheduleIdleTask";
@@ -19,12 +17,11 @@ import { scheduleIdleTask } from "@/utils/scheduleIdleTask";
 const DASHBOARD_READY_FALLBACK_MS = 60_000;
 
 /**
- * @description Lance la sync auto 20 s après le Dashboard prêt, avec modale de suivi.
+ * @description Lance la sync auto en arrière-plan, 20 s après le Dashboard prêt.
+ * Aucune modale : l'application reste utilisable pendant les étapes.
  */
 export function StartupSyncBootstrap() {
   const { session, loading: authLoading } = useAuth();
-  const [open, setOpen] = useState(false);
-  const [progress, setProgress] = useState<StartupSyncProgress | null>(null);
   const startedRef = useRef(false);
 
   useEffect(() => {
@@ -47,19 +44,9 @@ export function StartupSyncBootstrap() {
         return;
       }
       startedRef.current = true;
-      setOpen(true);
-      void runStartupSyncPipeline(setProgress)
-        .then((finalProgress) => {
-          setProgress(finalProgress);
-        })
-        .catch((error) => {
-          console.warn("Sync démarrage impossible :", error);
-          setProgress({
-            steps: [],
-            currentId: null,
-            finished: true,
-          });
-        });
+      void runStartupSyncPipeline().catch((error) => {
+        console.warn("Sync démarrage impossible :", error);
+      });
     };
 
     const unsubReady = onDashboardReady(() => {
@@ -80,11 +67,5 @@ export function StartupSyncBootstrap() {
     };
   }, [authLoading, session?.user?.id]);
 
-  return (
-    <StartupSyncModal
-      open={open}
-      progress={progress}
-      onClose={() => setOpen(false)}
-    />
-  );
+  return null;
 }

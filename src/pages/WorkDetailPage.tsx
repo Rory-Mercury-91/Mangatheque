@@ -17,6 +17,13 @@ import { AddVolumeModal } from "@/features/works/AddVolumeModal";
 import { EditVolumeModal } from "@/features/works/EditVolumeModal";
 import { WorkDetailReadingSection } from "@/features/works/WorkDetailReadingSection";
 import { WorkDetailSectionNav } from "@/features/works/WorkDetailSectionNav";
+import type { WorkDetailSectionNavItem } from "@/features/works/WorkDetailSectionNav";
+import { DetailOrderedBlock } from "@/features/detailLayout/DetailOrderedBlock";
+import {
+  sortBySectionOrder,
+  WORK_SECTION_DOM_IDS,
+} from "@/features/detailLayout/detailSectionOrder";
+import { useDetailSectionOrder } from "@/hooks/useDetailSectionOrder";
 import { WorkFavoriteBar } from "@/features/works/WorkFavoriteBar";
 import { WorkReferencesModal } from "@/features/mihon/WorkReferencesModal";
 import {
@@ -151,6 +158,7 @@ export function WorkDetailPage() {
   const navigate = useNavigate();
 
   const { user } = useAuth();
+  const { workOrder } = useDetailSectionOrder();
   const [devMode] = useDevMode();
   const { owners } = useOwners();
   const { works: libraryWorks } = useWorks();
@@ -824,6 +832,34 @@ export function WorkDetailPage() {
       physicalVolumes.length > 0,
   );
 
+  const showChapterRelease = Boolean(trackingProfile?.hasChapterTracking);
+
+  const workNavItems = sortBySectionOrder(
+    [
+      work.synopsis
+        ? { id: "work-detail-synopsis", label: "Synopsis" }
+        : null,
+      trackingProfile?.hasVolumeTracking || trackingProfile?.hasChapterTracking
+        ? { id: "work-detail-reading", label: "Ma lecture" }
+        : null,
+      showSeriesCosts ? { id: "work-detail-costs", label: "Coûts" } : null,
+      showChapterRelease
+        ? { id: "work-detail-release", label: "Parution" }
+        : null,
+      { id: "work-detail-references", label: "Références" },
+      { id: "work-detail-relations", label: "Relations" },
+      pictureItems.length > 0
+        ? { id: "work-detail-gallery", label: "Galerie" }
+        : null,
+      recoCards.length > 0
+        ? { id: "work-detail-recommendations", label: "Recos" }
+        : null,
+      { id: "work-detail-archive", label: "Archive" },
+    ].filter((item): item is WorkDetailSectionNavItem => item != null),
+    workOrder,
+    WORK_SECTION_DOM_IDS,
+  );
+
   return (
 
     <main className="work-detail-page">
@@ -1103,32 +1139,11 @@ export function WorkDetailPage() {
 
       </article>
 
-      <WorkDetailSectionNav
-        items={[
-          ...(work.synopsis
-            ? [{ id: "work-detail-synopsis", label: "Synopsis" }]
-            : []),
-          ...(trackingProfile?.hasVolumeTracking ||
-          trackingProfile?.hasChapterTracking
-            ? [{ id: "work-detail-reading", label: "Ma lecture" }]
-            : []),
-          ...(showSeriesCosts
-            ? [{ id: "work-detail-costs", label: "Coûts" }]
-            : []),
-          { id: "work-detail-release", label: "Parution" },
-          { id: "work-detail-references", label: "Références" },
-          { id: "work-detail-relations", label: "Relations" },
-          ...(pictureItems.length > 0
-            ? [{ id: "work-detail-gallery", label: "Galerie" }]
-            : []),
-          ...(recoCards.length > 0
-            ? [{ id: "work-detail-recommendations", label: "Recos" }]
-            : []),
-          { id: "work-detail-archive", label: "Archive" },
-        ]}
-      />
+      <div className="detail-section-stack">
+      <WorkDetailSectionNav items={workNavItems} />
 
       {work.synopsis ? (
+        <DetailOrderedBlock sectionKey="synopsis" order={workOrder}>
         <SynopsisBlock
           collapsible
           synopsis={work.synopsis}
@@ -1145,10 +1160,12 @@ export function WorkDetailPage() {
             });
           }}
         />
+        </DetailOrderedBlock>
       ) : null}
 
       {trackingProfile?.hasVolumeTracking ||
       trackingProfile?.hasChapterTracking ? (
+        <DetailOrderedBlock sectionKey="reading" order={workOrder}>
         <WorkDetailReadingSection
           hasVolumeTracking={Boolean(trackingProfile?.hasVolumeTracking)}
           hasChapterTracking={Boolean(trackingProfile?.hasChapterTracking)}
@@ -1166,9 +1183,11 @@ export function WorkDetailPage() {
           readingAbandoned={readingAbandoned}
           keepChapterReadingGap={keepChapterReadingGap}
         />
+        </DetailOrderedBlock>
       ) : null}
 
       {showSeriesCosts ? (
+        <DetailOrderedBlock sectionKey="costs" order={workOrder}>
         <section
           id="work-detail-costs"
           className="work-detail-section"
@@ -1179,16 +1198,23 @@ export function WorkDetailPage() {
             owners={owners}
           />
         </section>
+        </DetailOrderedBlock>
       ) : null}
 
-      <WorkReleaseScheduleCard
-        schedule={releaseSchedule}
-        onEdit={() => setReleaseScheduleModalOpen(true)}
-      />
+      {showChapterRelease ? (
+        <DetailOrderedBlock sectionKey="release" order={workOrder}>
+        <WorkReleaseScheduleCard
+          schedule={releaseSchedule}
+          onEdit={() => setReleaseScheduleModalOpen(true)}
+        />
+        </DetailOrderedBlock>
+      ) : null}
 
+      <DetailOrderedBlock sectionKey="references" order={workOrder}>
       <DetailExternalLinks
         links={externalLinks}
         placement="section"
+        contentLayout="aside"
         title="Références"
         sectionId="work-detail-references"
         actions={
@@ -1249,7 +1275,9 @@ export function WorkDetailPage() {
           )}
         </div>
       </DetailExternalLinks>
+      </DetailOrderedBlock>
 
+      <DetailOrderedBlock sectionKey="relations" order={workOrder}>
       <section
         id="work-detail-relations"
         className="work-detail-section"
@@ -1276,14 +1304,18 @@ export function WorkDetailPage() {
           emptyLabel="Aucune relation connue"
         />
       </section>
+      </DetailOrderedBlock>
 
       {pictureItems.length > 0 ? (
+        <DetailOrderedBlock sectionKey="gallery" order={workOrder}>
         <div id="work-detail-gallery">
           <AnimeImageGallery pictures={pictureItems} title={work.title} />
         </div>
+        </DetailOrderedBlock>
       ) : null}
 
       {recoCards.length > 0 ? (
+        <DetailOrderedBlock sectionKey="recommendations" order={workOrder}>
         <section
           id="work-detail-recommendations"
           className="work-detail-section"
@@ -1294,12 +1326,16 @@ export function WorkDetailPage() {
             emptyLabel="Aucune recommandation"
           />
         </section>
+        </DetailOrderedBlock>
       ) : null}
 
+      <DetailOrderedBlock sectionKey="archive" order={workOrder}>
       <WorkLocalArchiveSection
         work={work}
         onIncompleteSummaryChange={handleArchiveIncompleteSummaryChange}
       />
+      </DetailOrderedBlock>
+      </div>
 
       <EditVolumeModal
         open={editVolume != null}

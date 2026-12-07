@@ -1,14 +1,38 @@
-import { useEffect, useState } from "react";
-import { LayoutGrid, List, Plus } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowUpDown, ChevronDown, LayoutGrid, List, Plus } from "lucide-react";
 import { WorkChapterTrackingPanel } from "@/features/works/WorkChapterTrackingPanel";
 import { WorkDetailReadingToolbar } from "@/features/works/WorkDetailReadingToolbar";
 import { WorkDetailVolumeCard } from "@/features/works/WorkDetailVolumeCard";
-import type { WorkDetailVolumeViewMode } from "@/features/works/workDetailVolumeView";
+import {
+  persistWorkDetailVolumeOrder,
+  persistWorkDetailVolumesCollapsed,
+  readWorkDetailVolumeOrder,
+  readWorkDetailVolumesCollapsed,
+  type WorkDetailVolumeOrder,
+  type WorkDetailVolumeViewMode,
+} from "@/features/works/workDetailVolumeView";
 import type { useWorkChapterReadingProgress } from "@/hooks/useWorkChapterReadingProgress";
 import type { useWorkReadingAbandoned } from "@/hooks/useWorkReadingAbandoned";
 import type { useWorkReadingProgress } from "@/hooks/useWorkReadingProgress";
 import type { Owner } from "@/types/database";
 import type { VolumeFormRow } from "@/types/workForm";
+
+/**
+ * @description Ordre catalogue : numéro croissant, sans numéro en fin de liste.
+ */
+function compareVolumesForDisplay(a: VolumeFormRow, b: VolumeFormRow): number {
+  const aNumber = a.volumeNumber;
+  const bNumber = b.volumeNumber;
+  if (aNumber == null && bNumber == null) {
+    return (a.volumeLabel ?? "").localeCompare(b.volumeLabel ?? "", "fr");
+  }
+  if (aNumber == null) return 1;
+  if (bNumber == null) return -1;
+  if (aNumber !== bNumber) return aNumber - bNumber;
+  const edition = a.editionType.localeCompare(b.editionType);
+  if (edition !== 0) return edition;
+  return (a.volumeLabel ?? "").localeCompare(b.volumeLabel ?? "", "fr");
+}
 import "@/components/common/MediaSubTabs.css";
 import "@/components/common/ghostActionBtn.css";
 
@@ -60,6 +84,17 @@ export function WorkDetailReadingSection({
   const [activeTab, setActiveTab] = useState<WorkDetailReadingTab>(() =>
     hasVolumeTracking ? "volumes" : "chapters",
   );
+  const [volumesCollapsed, setVolumesCollapsed] = useState(
+    readWorkDetailVolumesCollapsed,
+  );
+  const [volumeOrder, setVolumeOrder] = useState<WorkDetailVolumeOrder>(
+    readWorkDetailVolumeOrder,
+  );
+
+  const displayedVolumes = useMemo(() => {
+    const sorted = [...physicalVolumes].sort(compareVolumesForDisplay);
+    return volumeOrder === "desc" ? sorted.reverse() : sorted;
+  }, [physicalVolumes, volumeOrder]);
 
   useEffect(() => {
     if (showBoth) {
@@ -160,6 +195,60 @@ export function WorkDetailReadingSection({
               >
                 <button
                   type="button"
+                  className="ghost-action-btn"
+                  title={
+                    volumesCollapsed
+                      ? "Afficher les tomes"
+                      : "Replier les tomes"
+                  }
+                  aria-label={
+                    volumesCollapsed
+                      ? `Afficher les ${physicalVolumes.length} tomes`
+                      : `Replier les ${physicalVolumes.length} tomes`
+                  }
+                  aria-expanded={!volumesCollapsed}
+                  aria-controls="work-detail-volume-list"
+                  onClick={() => {
+                    const next = !volumesCollapsed;
+                    setVolumesCollapsed(next);
+                    persistWorkDetailVolumesCollapsed(next);
+                  }}
+                >
+                  <ChevronDown
+                    size={18}
+                    aria-hidden
+                    className={`work-detail-volumes-chevron${
+                      volumesCollapsed ? "" : " work-detail-volumes-chevron--open"
+                    }`}
+                  />
+                </button>
+                <button
+                  type="button"
+                  className={`ghost-action-btn${
+                    volumeOrder === "desc" ? " ghost-action-btn--active" : ""
+                  }`}
+                  title={
+                    volumeOrder === "desc"
+                      ? "Remettre le premier tome en haut"
+                      : "Inverser l'ordre (dernier tome en haut)"
+                  }
+                  aria-label={
+                    volumeOrder === "desc"
+                      ? "Ordre inversé, remettre le premier tome en haut"
+                      : "Inverser l'ordre des tomes"
+                  }
+                  aria-pressed={volumeOrder === "desc"}
+                  onClick={() => {
+                    const next: WorkDetailVolumeOrder =
+                      volumeOrder === "desc" ? "asc" : "desc";
+                    setVolumeOrder(next);
+                    persistWorkDetailVolumeOrder(next);
+                  }}
+                >
+                  <ArrowUpDown size={18} aria-hidden />
+                </button>
+                <button
+                  type="button"
                   className={`ghost-action-btn${
                     volumeViewMode === "grid" ? " ghost-action-btn--active" : ""
                   }`}
@@ -239,13 +328,14 @@ export function WorkDetailReadingSection({
       {showingVolumes ? (
         physicalVolumes.length === 0 ? (
           <p className="work-detail-empty">Aucun tome enregistré.</p>
-        ) : (
+        ) : volumesCollapsed ? null : (
           <ul
+            id="work-detail-volume-list"
             className={`work-detail-volumes${
               volumeViewMode === "list" ? " work-detail-volumes--list" : ""
             }`}
           >
-            {physicalVolumes.map((vol) => {
+            {displayedVolumes.map((vol) => {
               const mihonOwners = (vol.mihonOwnerIds ?? [])
                 .map((id) => ownerById.get(id))
                 .filter((owner): owner is Owner => Boolean(owner));

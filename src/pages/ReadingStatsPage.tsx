@@ -23,6 +23,7 @@ import {
   type OwnerWithAccountLink,
 } from "@/services/ownerAccountLinkService";
 import { setChapterProgress } from "@/services/readingProgressService";
+import { markTrackerFieldManuallyEdited } from "@/services/tracker/trackerSyncMemory";
 import { buildReadingStatsSnapshot } from "@/services/readingStatsService";
 import { fetchHiddenWorkIdsForUser } from "@/services/workHiddenService";
 import type { LibraryUserReadingMeta, LibraryWorkMeta } from "@/types/libraryFilters";
@@ -224,6 +225,7 @@ export function ReadingStatsPage() {
           expandCatalogue: next.expandCatalogue,
         },
       );
+      await markTrackerFieldManuallyEdited(item.workId, "chapters");
 
       setReadingMetaByWork((previous) => {
         const current = previous.get(item.workId);

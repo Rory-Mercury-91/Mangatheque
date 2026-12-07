@@ -6,6 +6,7 @@ import {
   markAllVolumesRead,
   setVolumeRead,
 } from "@/services/readingProgressService";
+import { markTrackerFieldManuallyEdited } from "@/services/tracker/trackerSyncMemory";
 
 /**
  * @description Historique de lecture du compte connecté pour une série (catalogue complet).
@@ -80,6 +81,9 @@ export function useWorkReadingProgress(
 
       try {
         await setVolumeRead(volumeId, !wasRead);
+        if (workId) {
+          await markTrackerFieldManuallyEdited(workId, "volumes");
+        }
       } catch {
         setReadVolumeIds((current) => {
           const reverted = new Set(current);
@@ -92,7 +96,7 @@ export function useWorkReadingProgress(
         });
       }
     },
-    [enabled, readVolumeIds],
+    [enabled, readVolumeIds, workId],
   );
 
   const isRead = useCallback(
@@ -114,10 +118,13 @@ export function useWorkReadingProgress(
 
     try {
       await markAllVolumesRead(trackableVolumeIds);
+      if (workId) {
+        await markTrackerFieldManuallyEdited(workId, "volumes");
+      }
     } catch {
       setReadVolumeIds(previous);
     }
-  }, [allRead, enabled, readVolumeIds, trackableVolumeIds]);
+  }, [allRead, enabled, readVolumeIds, trackableVolumeIds, workId]);
 
   return {
     enabled,

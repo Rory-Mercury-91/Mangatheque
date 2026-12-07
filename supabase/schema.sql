@@ -299,6 +299,7 @@ CREATE TABLE profiles (
   email TEXT NOT NULL,
   planning_seen_at TIMESTAMPTZ,
   library_default_sort TEXT,
+  detail_section_orders JSONB,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

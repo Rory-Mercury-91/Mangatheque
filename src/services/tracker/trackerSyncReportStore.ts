@@ -50,7 +50,7 @@ export function getTrackerSyncReport(): TrackerSyncReport | null {
 }
 
 /**
- * @description Enregistre le rapport après une sync. N'ouvre pas de modale.
+ * @description Enregistre le rapport après une sync, sans ouvrir la modale.
  */
 export function publishTrackerSyncReport(report: TrackerSyncReport): void {
   currentReport = report;
@@ -82,7 +82,8 @@ export function subscribeTrackerSyncReport(
 }
 
 /**
- * @description Ouvre la modale de rapport (jamais automatique après une sync).
+ * @description Ouvre la modale de rapport.
+ * Appelée après une sync seulement s'il y a un conflit de saisie manuelle.
  */
 export function openTrackerSyncReportModal(): void {
   modalOpen = true;

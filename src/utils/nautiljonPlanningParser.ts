@@ -1,8 +1,10 @@
 import { normalizeCoverImageUrl } from "@/utils/coverUrl";
 import { normalizeTitleForComparison } from "@/utils/textNormalize";
 import {
+  classifyNautiljonVolumeVariant,
   parseVolumeNumberFromHref,
   parseVolumeNumberFromText,
+  type NautiljonVolumeVariant,
 } from "@/utils/volumeNumber";
 
 const NAUTILJON_BASE = "https://www.nautiljon.com";
@@ -17,6 +19,8 @@ export interface PlanningVolumeEntry {
   coverUrl: string | null;
   priceEur: number | null;
   volumePageUrl: string;
+  /** simple par défaut ; collector / coffret / spécial ne remplacent pas l'édition simple. */
+  variant: NautiljonVolumeVariant;
 }
 
 /**
@@ -220,6 +224,7 @@ export function parseNautiljonPlanningHtml(html: string): PlanningVolumeEntry[] 
       coverUrl: extractCoverUrl(rowHtml),
       priceEur: Number.isFinite(priceEur) ? priceEur : null,
       volumePageUrl: toAbsoluteNautiljonUrl(href),
+      variant: classifyNautiljonVolumeVariant(href, volumeLabel),
     });
   }
 

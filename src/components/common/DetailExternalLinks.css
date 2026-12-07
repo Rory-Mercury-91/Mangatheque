@@ -15,6 +15,39 @@
   margin-top: 0.65rem;
 }
 
+.detail-external-links-split {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem 1.25rem;
+}
+
+.detail-external-links-split > .detail-external-links--section {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.detail-external-links-aside {
+  flex: 0 1 22rem;
+  margin-left: auto;
+  max-width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #2d3340;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+@media (max-width: 720px) {
+  .detail-external-links-split {
+    flex-direction: column;
+  }
+
+  .detail-external-links-aside {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
 .detail-external-link-btn {
   appearance: none;
   display: inline-flex;

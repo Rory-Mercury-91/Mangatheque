@@ -1,0 +1,58 @@
+.detail-layout-settings-grids {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+}
+
+.detail-layout-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.detail-layout-editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.detail-layout-editor-head h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.detail-layout-order-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.detail-layout-order-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  border-radius: 8px;
+}
+
+.detail-layout-order-label {
+  min-width: 0;
+  font-size: 0.9rem;
+}
+
+.detail-layout-order-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.15rem;
+}
+
+.detail-layout-order-actions .ghost-action-btn {
+  margin-top: 0;
+}

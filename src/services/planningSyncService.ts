@@ -33,6 +33,7 @@ interface VolumeSyncRow {
   release_date: string | null;
   cover_url: string | null;
   price_manual_override: boolean;
+  edition_type: "classic" | "collector";
 }
 
 const VOLUME_QUERY_CHUNK = 80;
@@ -41,12 +42,16 @@ const WRITE_CHUNK = 40;
 /**
  * @description Clé de lookup tome (normalise le NUMERIC PostgREST « 7 » / « 7.00 »).
  */
-function volumeLookupKey(workId: string, volumeNumber: number | string): string {
+function volumeLookupKey(
+  workId: string,
+  volumeNumber: number | string,
+  editionType: "classic" | "collector" = "classic",
+): string {
   const normalized = Number(volumeNumber);
   const value = Number.isFinite(normalized)
     ? Math.round(normalized * 100) / 100
     : volumeNumber;
-  return `${workId}|${value}`;
+  return `${workId}|${editionType}|${value}`;
 }
 
 /**
@@ -108,7 +113,7 @@ function findMatchingWork(
 }
 
 /**
- * @description Charge les tomes classic des séries concernées (par lots).
+ * @description Charge les tomes simple et collector des séries concernées (par lots).
  */
 async function fetchVolumesForWorks(
   workIds: string[],
@@ -122,18 +127,20 @@ async function fetchVolumesForWorks(
     const { data, error } = await supabase
       .from("volumes")
       .select(
-        "id, work_id, volume_number, release_date, cover_url, price_manual_override",
+        "id, work_id, volume_number, release_date, cover_url, price_manual_override, edition_type",
       )
       .in("work_id", chunk)
-      .eq("edition_type", "classic");
+      .in("edition_type", ["classic", "collector"]);
     if (error) {
       throw new Error(`Chargement tomes planning : ${error.message}`);
     }
     for (const row of (data ?? []) as VolumeSyncRow[]) {
       const volumeNumber = Number(row.volume_number);
       if (!Number.isFinite(volumeNumber)) continue;
-      byKey.set(volumeLookupKey(row.work_id, volumeNumber), {
+      const editionType = row.edition_type === "collector" ? "collector" : "classic";
+      byKey.set(volumeLookupKey(row.work_id, volumeNumber, editionType), {
         ...row,
+        edition_type: editionType,
         volume_number: Math.round(volumeNumber * 100) / 100,
       });
     }
@@ -260,6 +267,7 @@ export async function runPlanningSync(options?: {
   /** Plus haut n° de tome classic déjà présent, par série. */
   const maxVolumeByWorkId = new Map<string, number>();
   for (const row of volumesByKey.values()) {
+    if (row.edition_type !== "classic") continue;
     const prev = maxVolumeByWorkId.get(row.work_id) ?? 0;
     if (row.volume_number > prev) {
       maxVolumeByWorkId.set(row.work_id, row.volume_number);
@@ -293,10 +301,28 @@ export async function runPlanningSync(options?: {
   const pendingInsertKeys = new Set<string>();
 
   for (const { work, entry } of matchedPairs) {
-    const key = volumeLookupKey(work.id, entry.volumeNumber);
+    // Rien dit = édition simple. Collector seulement si un tome collector existe déjà.
+    const targetEdition =
+      entry.variant === "collector"
+        ? "collector"
+        : entry.variant === "simple"
+          ? "classic"
+          : null;
+    if (!targetEdition) {
+      stats.skipped += 1;
+      continue;
+    }
+
+    const key = volumeLookupKey(work.id, entry.volumeNumber, targetEdition);
     const existing = volumesByKey.get(key) ?? null;
 
     if (!existing) {
+      // Un collector / coffret / spécial ne crée pas un tome simple.
+      if (targetEdition !== "classic") {
+        stats.skipped += 1;
+        continue;
+      }
+
       // Doublon planning (collector vs classique, ou HTML en double) : enrichir l'insert.
       if (pendingInsertKeys.has(key)) {
         const pending = volumeInserts.find(

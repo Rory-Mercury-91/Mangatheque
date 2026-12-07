@@ -6,6 +6,7 @@ import {
   fetchChapterProgress,
   setChapterProgress,
 } from "@/services/readingProgressService";
+import { markTrackerFieldManuallyEdited } from "@/services/tracker/trackerSyncMemory";
 import { nextChapterProgressAfterIncrement } from "@/utils/chapterReadingGap";
 
 /**
@@ -94,6 +95,7 @@ export function useWorkChapterReadingProgress(
           { expandCatalogue: false },
         );
         setChaptersRead(saved.chaptersRead);
+        await markTrackerFieldManuallyEdited(workId, "chapters");
         if (saved.chapterVfTotal > totalChapters) {
           onChapterTotalsExpanded?.({
             chapterVfCount: saved.chapterVfTotal,
@@ -144,6 +146,7 @@ export function useWorkChapterReadingProgress(
         { expandCatalogue: next.expandCatalogue },
       );
       setChaptersRead(saved.chaptersRead);
+      await markTrackerFieldManuallyEdited(workId, "chapters");
       if (saved.chapterVfTotal > totalChapters) {
         onChapterTotalsExpanded?.({
           chapterVfCount: saved.chapterVfTotal,

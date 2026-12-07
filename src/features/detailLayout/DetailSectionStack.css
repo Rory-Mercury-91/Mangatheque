@@ -1,0 +1,22 @@
+.detail-section-stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.detail-section-stack > .work-detail-section-nav {
+  order: -1;
+}
+
+.detail-ordered-block {
+  min-width: 0;
+}
+
+.work-detail-page [id^="anime-detail-"] {
+  scroll-margin-top: 4.5rem;
+}
+
+.touch-phone-layout .work-detail-page [id^="anime-detail-"],
+.touch-tablet-layout .work-detail-page [id^="anime-detail-"] {
+  scroll-margin-top: 7rem;
+}

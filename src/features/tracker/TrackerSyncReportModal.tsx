@@ -38,21 +38,22 @@ function formatWhen(iso: string): string {
 }
 
 function conflictHint(item: TrackerSyncConflictItem): string {
-  const emptyVsFilled = item.local <= 0 || item.remote <= 0;
-  if (item.repeated && emptyVsFilled) {
-    return "Déjà proposé deux fois. Êtes-vous sûr de votre résultat ? Vous pouvez pousser la valeur de l'app (y compris 0) vers MAL / AniList, ou reprendre le tracker.";
+  const emptied = item.local <= 0 && item.remote > 0;
+  if (item.repeated && emptied) {
+    return "Compteur remis à zéro dans l'app, alors que le tracker a encore une progression. Choisissez quelle valeur garder.";
   }
   if (item.repeated) {
-    return "Déjà signalé. Êtes-vous sûr ? Garder l'app pousse sa valeur vers le tracker ; garder le tracker l'applique ici.";
+    return "Déjà signalé. Garder l'app pousse sa valeur vers le tracker ; garder le tracker l'applique ici et rend la main aux API.";
   }
-  if (emptyVsFilled) {
-    return "Un côté est vide, l'autre a une progression — et cet écart a déjà été aligné une fois. Choisissez quelle source conserver.";
+  if (emptied) {
+    return "Vous avez vidé ce compteur dans l'app. Le tracker a encore une progression. Rien n'a été écrasé.";
   }
-  return "L'app et le tracker ont tous les deux une progression, différente. Rien n'a été écrasé.";
+  return "Vous avez modifié ce compteur dans l'app, et le tracker a une autre valeur. Rien n'a été écrasé.";
 }
 
 /**
- * @description Modale consultable du dernier rapport de suivi (jamais auto-ouverte).
+ * @description Modale du dernier rapport de suivi.
+ * Elle ne s'ouvre seule que pour un conflit dû à une saisie manuelle.
  */
 export function TrackerSyncReportModal() {
   const { report, modalOpen, close, conflictCount } = useTrackerSyncReport();
@@ -155,13 +156,14 @@ export function TrackerSyncReportModal() {
           </div>
           {conflictCount === 0 ? (
             <p className="tracker-sync-report-hint">
-              Aucun conflit. Les côtés vides ont été alignés automatiquement ;
-              les progressions identiques n&apos;ont pas été modifiées.
+              Aucun conflit. Les compteurs tenus par MAL / AniList ont été
+              alignés en silence. Une fenêtre n&apos;apparaît que si vous avez
+              modifié un compteur dans l&apos;app.
             </p>
           ) : (
             <p className="tracker-sync-report-hint">
-              Les conflits n&apos;écrasent rien tant que vous ne choisissez pas.
-              Vous pouvez ignorer cette liste et y revenir plus tard.
+              Ces séries ont un compteur modifié dans l&apos;app, différent du
+              tracker. Rien n&apos;est écrasé tant que vous ne choisissez pas.
             </p>
           )}
           {conflictCount > 0 ? (

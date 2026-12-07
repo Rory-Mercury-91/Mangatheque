@@ -83,6 +83,7 @@ export function patchFieldMemory(
     autoPulledRemote: null,
     rejectedRemote: null,
     conflictShows: 0,
+    manuallyEdited: false,
   };
   return {
     ...memory,
@@ -91,4 +92,20 @@ export function patchFieldMemory(
       [field]: { ...prev, ...patch },
     },
   };
+}
+
+/**
+ * @description Marque un compteur comme modifié dans l'app.
+ * La prochaine sync pourra signaler un conflit si le tracker diverge.
+ * @param workId - Série concernée.
+ * @param field - Chapitres ou tomes.
+ */
+export async function markTrackerFieldManuallyEdited(
+  workId: string,
+  field: TrackerSyncField,
+): Promise<void> {
+  const memory = await loadTrackerSyncMemory();
+  await saveTrackerSyncMemory(
+    patchFieldMemory(memory, workId, field, { manuallyEdited: true }),
+  );
 }

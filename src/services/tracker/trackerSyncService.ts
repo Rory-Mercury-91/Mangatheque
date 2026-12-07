@@ -40,6 +40,7 @@ import {
 } from "@/services/tracker/trackerSyncMemory";
 import {
   getTrackerSyncReport,
+  openTrackerSyncReportModal,
   publishTrackerSyncReport,
   replaceTrackerSyncReport,
 } from "@/services/tracker/trackerSyncReportStore";
@@ -68,9 +69,9 @@ type RemoteProgressCache = {
 
 /**
  * @description Synchronise une œuvre avec les trackers liés.
- * Source de vérité mixte : vide vs rempli s'aligne ; deux valeurs > 0 divergentes
- * restent en conflit (rapport consultable, sans écrasement silencieux).
- * Entre trackers, la dernière MAJ distante gagne, puis push d'alignement.
+ * Sans saisie manuelle, la valeur des trackers est reprise en silence.
+ * Un conflit n'est signalé que si le compteur a été modifié dans l'app.
+ * Entre trackers, le compteur le plus élevé l'emporte, puis push d'alignement.
  */
 export async function syncWorkFromTracker(
   work: Work,
@@ -168,7 +169,7 @@ async function applyRemoteProgressToWork(
 }
 
 /**
- * @description Sync lecture : vide vs rempli s'aligne ; conflit si les deux ont une progression.
+ * @description Sync lecture : les trackers gardent le compteur, sauf saisie manuelle préalable.
  * @param remotesCache - Progressions préchargées (sync batch) ; sinon fetch unitaire.
  * @param memory - Mémoire pull/conflit (mutée) pour ne pas re-tirer un 49 déjà annulé.
  */
@@ -357,18 +358,19 @@ function rememberDecision(
     return patchFieldMemory(memory, workId, decision.field, {
       autoPulledRemote: decision.remote,
       rejectedRemote: null,
+      manuallyEdited: false,
+      conflictShows: 0,
     });
   }
   if (decision.kind === "conflict") {
     const prev = readFieldMemory(memory, workId, decision.field);
     return patchFieldMemory(memory, workId, decision.field, {
+      manuallyEdited: true,
       conflictShows: (prev?.conflictShows ?? 0) + 1,
     });
   }
   if (decision.kind === "push") {
     return patchFieldMemory(memory, workId, decision.field, {
-      autoPulledRemote: null,
-      rejectedRemote: null,
       conflictShows: 0,
     });
   }
@@ -717,7 +719,8 @@ export async function syncAllWorksFromAllLinkedTrackers(
 }
 
 /**
- * @description Construit le rapport consultable (sans ouvrir de modale).
+ * @description Construit le rapport consultable.
+ * Ouvre la fenêtre seulement pour un conflit nouveau (compteur modifié à la main).
  */
 function publishMangaSyncReport(
   results: TrackerSyncResult[],
@@ -761,6 +764,9 @@ function publishMangaSyncReport(
     conflicts,
     results: notable,
   });
+  if (conflicts.some((item) => !item.repeated)) {
+    openTrackerSyncReportModal();
+  }
 }
 
 /**
@@ -939,6 +945,7 @@ export async function resolveTrackerSyncConflict(params: {
     patchFieldMemory(memory, params.workId, params.field, {
       autoPulledRemote: keepTracker ? target : null,
       rejectedRemote: keepTracker ? null : item.remote,
+      manuallyEdited: !keepTracker,
       conflictShows: 0,
     }),
   );

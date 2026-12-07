@@ -305,6 +305,14 @@
   gap: 0.1rem;
 }
 
+.work-detail-volumes-chevron {
+  transition: transform 0.2s;
+}
+
+.work-detail-volumes-chevron--open {
+  transform: rotate(180deg);
+}
+
 .work-detail-section-header h2 {
   margin: 0;
 }

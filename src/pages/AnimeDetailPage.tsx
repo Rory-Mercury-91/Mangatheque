@@ -12,6 +12,14 @@ import { AnimeStreamingModal } from "@/features/anime/AnimeStreamingModal";
 import { AnimeWatchPanel } from "@/features/anime/AnimeWatchPanel";
 import { LibraryRelationPickerModal } from "@/features/anime/LibraryRelationPickerModal";
 import { WorkFavoriteBar } from "@/features/works/WorkFavoriteBar";
+import { WorkDetailSectionNav } from "@/features/works/WorkDetailSectionNav";
+import type { WorkDetailSectionNavItem } from "@/features/works/WorkDetailSectionNav";
+import { DetailOrderedBlock } from "@/features/detailLayout/DetailOrderedBlock";
+import {
+  ANIME_SECTION_DOM_IDS,
+  sortBySectionOrder,
+} from "@/features/detailLayout/detailSectionOrder";
+import { useDetailSectionOrder } from "@/hooks/useDetailSectionOrder";
 import { WorkFormModal } from "@/features/works/WorkFormModal";
 import {
   ANIME_NSFW_LABELS,
@@ -77,6 +85,7 @@ export function AnimeDetailPage() {
   const { animeId = "" } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { animeOrder } = useDetailSectionOrder();
   const { owners } = useOwners();
   const { linkedOwner, loading: linkedOwnerLoading } = useLinkedOwnerForUser();
 
@@ -741,11 +750,37 @@ export function AnimeDetailPage() {
                   </dl>
                 </div>
               </div>
+            </article>
 
-              {anime.synopsis ? (
+            <div className="detail-section-stack">
+            <WorkDetailSectionNav
+              items={sortBySectionOrder(
+                [
+                  anime.synopsis
+                    ? { id: "anime-detail-synopsis", label: "Synopsis" }
+                    : null,
+                  { id: "anime-detail-watch", label: "Mon suivi" },
+                  externalLinks.length > 0
+                    ? { id: "anime-detail-references", label: "Références" }
+                    : null,
+                  { id: "anime-detail-streaming", label: "Streaming" },
+                  anime.pictures.length > 0
+                    ? { id: "anime-detail-gallery", label: "Galerie" }
+                    : null,
+                  { id: "anime-detail-relations", label: "Relations" },
+                  { id: "anime-detail-recommendations", label: "Recos" },
+                ].filter((item): item is WorkDetailSectionNavItem => item != null),
+                animeOrder,
+                ANIME_SECTION_DOM_IDS,
+              )}
+            />
+
+            {anime.synopsis ? (
+              <DetailOrderedBlock sectionKey="synopsis" order={animeOrder}>
                 <SynopsisBlock
                   synopsis={anime.synopsis}
                   autoTranslate
+                  sectionId="anime-detail-synopsis"
                   onPersist={async (text) => {
                     await patchAnimeSynopsis(anime.id, text);
                     setAnime((prev) =>
@@ -753,27 +788,37 @@ export function AnimeDetailPage() {
                     );
                   }}
                 />
-              ) : null}
-            </article>
+              </DetailOrderedBlock>
+            ) : null}
 
-            <DetailExternalLinks
-              links={externalLinks}
-              placement="section"
-              title="Références"
-            />
+            <DetailOrderedBlock sectionKey="watch" order={animeOrder}>
+              <div id="anime-detail-watch">
+                <AnimeWatchPanel
+                  listStatus={listStatus}
+                  episodesWatched={episodesWatched}
+                  episodesTotal={anime.episodes}
+                  durationSeconds={anime.duration_seconds}
+                  startedAt={startedAt}
+                  finishedAt={finishedAt}
+                  canEdit={Boolean(user)}
+                  onChange={(next) => void saveProgress(next)}
+                />
+              </div>
+            </DetailOrderedBlock>
 
-            <AnimeWatchPanel
-              listStatus={listStatus}
-              episodesWatched={episodesWatched}
-              episodesTotal={anime.episodes}
-              durationSeconds={anime.duration_seconds}
-              startedAt={startedAt}
-              finishedAt={finishedAt}
-              canEdit={Boolean(user)}
-              onChange={(next) => void saveProgress(next)}
-            />
+            {externalLinks.length > 0 ? (
+              <DetailOrderedBlock sectionKey="references" order={animeOrder}>
+                <DetailExternalLinks
+                  links={externalLinks}
+                  placement="section"
+                  title="Références"
+                  sectionId="anime-detail-references"
+                />
+              </DetailOrderedBlock>
+            ) : null}
 
-            <section className="work-detail-section">
+            <DetailOrderedBlock sectionKey="streaming" order={animeOrder}>
+            <section id="anime-detail-streaming" className="work-detail-section">
               <div className="work-detail-section-header">
                 <div className="work-detail-section-header-main">
                   <h2>Streaming</h2>
@@ -840,15 +885,21 @@ export function AnimeDetailPage() {
                 <p className="anime-empty">Aucune plateforme listée</p>
               )}
             </section>
+            </DetailOrderedBlock>
 
             {anime.pictures.length > 0 ? (
-              <AnimeImageGallery
-                pictures={anime.pictures}
-                title={displayTitle}
-              />
+              <DetailOrderedBlock sectionKey="gallery" order={animeOrder}>
+                <div id="anime-detail-gallery">
+                  <AnimeImageGallery
+                    pictures={anime.pictures}
+                    title={displayTitle}
+                  />
+                </div>
+              </DetailOrderedBlock>
             ) : null}
 
-            <section className="work-detail-section">
+            <DetailOrderedBlock sectionKey="relations" order={animeOrder}>
+            <section id="anime-detail-relations" className="work-detail-section">
               <div className="work-detail-section-header">
                 <div className="work-detail-section-header-main">
                   <h2>Relations</h2>
@@ -871,14 +922,18 @@ export function AnimeDetailPage() {
                 emptyLabel="Aucune relation — liez un manga manuellement ou attendez l'enrichissement MAL/Jikan."
               />
             </section>
+            </DetailOrderedBlock>
 
-            <section className="work-detail-section">
+            <DetailOrderedBlock sectionKey="recommendations" order={animeOrder}>
+            <section id="anime-detail-recommendations" className="work-detail-section">
               <h2>Recommandations</h2>
               <AnimeMediaCarousel
                 items={recoCards}
                 emptyLabel="Aucune recommandation"
               />
             </section>
+            </DetailOrderedBlock>
+            </div>
           </>
         ) : null}
       </LoadingOverlayHost>

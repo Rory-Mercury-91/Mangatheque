@@ -19,7 +19,7 @@ export interface WorkReleaseScheduleCardProps {
 }
 
 /**
- * @description Section fiche : planning de parution des chapitres (toujours visible).
+ * @description Section fiche : planning de parution des chapitres.
  */
 export function WorkReleaseScheduleCard({
   schedule,

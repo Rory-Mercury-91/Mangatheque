@@ -4,6 +4,7 @@ import { ToggleSwitch } from "@/components/common/ToggleSwitch";
 import { AdkamiSearchPickerModal } from "@/features/adkami/AdkamiSearchPickerModal";
 import { AdkamiSeasonMapModal } from "@/features/adkami/AdkamiSeasonMapModal";
 import { OwnerAccountLinkPanel } from "@/features/activity/OwnerAccountLinkPanel";
+import { DetailLayoutSettings } from "@/features/detailLayout/DetailLayoutSettings";
 import { useBrowserPreference } from "@/hooks/useBrowserPreference";
 import { useCatalogLinkOpenMode } from "@/hooks/useCatalogLinkOpenMode";
 import { useCatalogueSync } from "@/hooks/useCatalogueSync";
@@ -283,6 +284,8 @@ export function ControlPanelPage() {
       </header>
 
       <OwnerAccountLinkPanel />
+
+      <DetailLayoutSettings />
 
       <section className="control-panel-card">
         <h2>Sync catalogue Supabase</h2>

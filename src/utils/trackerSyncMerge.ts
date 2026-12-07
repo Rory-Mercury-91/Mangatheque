@@ -10,6 +10,11 @@ export interface TrackerFieldSyncMemory {
   autoPulledRemote: number | null;
   rejectedRemote: number | null;
   conflictShows: number;
+  /**
+   * True si l'utilisateur a modifié ce compteur dans l'app.
+   * Tant que c'est faux, les trackers restent la source du compteur.
+   */
+  manuallyEdited?: boolean;
 }
 
 /**
@@ -51,8 +56,8 @@ export function pickTrackerSideCounts(remotes: TrackerRemoteProgress[]): {
 
 /**
  * @description Décide pull / push / conflit / rien pour un compteur.
- * Vide vs rempli → aligner. Deux valeurs > 0 différentes → conflit.
- * Si un pull a déjà été appliqué puis remis à 0 : conflit (répété).
+ * Sans saisie manuelle, la valeur des trackers est reprise (les API gardent la main).
+ * Un conflit n'est ouvert que si le compteur a été modifié dans l'app auparavant.
  */
 export function decideTrackerFieldSync(params: {
   field: TrackerSyncField;
@@ -63,9 +68,9 @@ export function decideTrackerFieldSync(params: {
   const local = Math.max(0, Math.floor(params.local));
   const remote = Math.max(0, Math.floor(params.remote));
   const memory = params.memory;
-  const autoPulled = memory?.autoPulledRemote ?? null;
-  const rejected = memory?.rejectedRemote ?? null;
   const shows = memory?.conflictShows ?? 0;
+  const manual =
+    memory?.manuallyEdited === true || memory?.rejectedRemote != null;
 
   if (local === remote) {
     return {
@@ -80,31 +85,22 @@ export function decideTrackerFieldSync(params: {
   const localEmpty = isEmptyTrackerCount(local);
   const remoteEmpty = isEmptyTrackerCount(remote);
 
-  if (localEmpty && !remoteEmpty) {
-    const alreadyTried =
-      autoPulled === remote || rejected === remote || autoPulled != null;
-    if (alreadyTried) {
-      return {
-        field: params.field,
-        kind: "conflict",
-        local,
-        remote,
-        repeated: true,
-      };
-    }
+  // Tracker vide : on publie la valeur locale, qu'elle vienne de l'app ou d'une API.
+  if (remoteEmpty && !localEmpty) {
     return {
       field: params.field,
-      kind: "pull",
+      kind: "push",
       local,
       remote,
       repeated: false,
     };
   }
 
-  if (remoteEmpty && !localEmpty) {
+  // Les API tiennent le compteur : on aligne l'app dessus, sans demander.
+  if (!manual) {
     return {
       field: params.field,
-      kind: "push",
+      kind: "pull",
       local,
       remote,
       repeated: false,
@@ -116,7 +112,7 @@ export function decideTrackerFieldSync(params: {
     kind: "conflict",
     local,
     remote,
-    repeated: shows >= 2,
+    repeated: shows >= 1,
   };
 }
 

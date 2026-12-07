@@ -21,6 +21,11 @@ export interface DetailExternalLinksProps {
   placement: "header" | "section";
   /** Ancre pour la navigation de fiche. */
   sectionId?: string;
+  /**
+   * stack : liens puis contenu en dessous.
+   * aside : contenu (ex. sources Mihon) dans un bloc à droite des liens.
+   */
+  contentLayout?: "stack" | "aside";
 }
 
 /**
@@ -33,6 +38,7 @@ export function DetailExternalLinks({
   actions,
   placement,
   sectionId,
+  contentLayout = "stack",
 }: DetailExternalLinksProps) {
   if (links.length === 0 && !children) {
     return null;
@@ -80,14 +86,29 @@ export function DetailExternalLinks({
           <div className="work-detail-section-actions">{actions}</div>
         ) : null}
       </div>
-      {buttons.length > 0 ? (
-        <div className="detail-external-links detail-external-links--section">
-          {buttons}
+      {contentLayout === "aside" ? (
+        <div className="detail-external-links-split">
+          {buttons.length > 0 ? (
+            <div className="detail-external-links detail-external-links--section">
+              {buttons}
+            </div>
+          ) : null}
+          {children ? (
+            <div className="detail-external-links-aside">{children}</div>
+          ) : null}
         </div>
-      ) : null}
-      {children ? (
-        <div className="detail-external-links-extra">{children}</div>
-      ) : null}
+      ) : (
+        <>
+          {buttons.length > 0 ? (
+            <div className="detail-external-links detail-external-links--section">
+              {buttons}
+            </div>
+          ) : null}
+          {children ? (
+            <div className="detail-external-links-extra">{children}</div>
+          ) : null}
+        </>
+      )}
     </section>
   );
 }

@@ -38,6 +38,47 @@ export function parseVolumeNumberFromText(text: string): number | null {
   return normalizeVolumeNumberToken(match[1]);
 }
 
+/** Variante d'un tome Nautiljon (simple par défaut). */
+export type NautiljonVolumeVariant = "simple" | "collector" | "special" | "coffret";
+
+/**
+ * @description Classe un lien ou un libellé Nautiljon.
+ * Collector, coffret, jaquette et spécial ne sont pas l'édition simple.
+ * @param href - URL du tome, éventuellement encodée.
+ * @param label - Titre ou libellé affiché.
+ */
+export function classifyNautiljonVolumeVariant(
+  href: string,
+  label = "",
+): NautiljonVolumeVariant {
+  let decoded = href;
+  try {
+    decoded = decodeURIComponent(href.replace(/\+/g, " "));
+  } catch {
+    decoded = href.replace(/\+/g, " ");
+  }
+  const volumeSlug = decoded.match(/\/volume-([^?#]+)/i)?.[1] ?? "";
+  const afterVolumeNumber = label.replace(
+    /^[\s\S]*?\bvol\.?\s*\d+(?:[.,]\d+)?/i,
+    "",
+  );
+  const blob = `${volumeSlug} ${afterVolumeNumber || label}`
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+  if (/jaquette|alternative|special|limitee|deluxe|prestige/.test(blob)) {
+    return "special";
+  }
+  if (/collector/.test(blob)) {
+    return "collector";
+  }
+  if (/coffret/.test(blob)) {
+    return "coffret";
+  }
+  return "simple";
+}
+
 /**
  * @description Parse un numéro de tome depuis une URL volume Nautiljon.
  * Gère le format classique (`volume-7,id`) et les collectors

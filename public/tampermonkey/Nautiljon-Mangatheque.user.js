@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Nautiljon → Mangathèque
 // @namespace    https://github.com/Rory-Mercury-91/Mangatheque
-// @version      1.19.0
+// @version      1.19.1
 // @description  Envoie les fiches Nautiljon vers Mangathèque — export JSON par téléchargement direct
 // @author       Mangathèque
 // @match        https://www.nautiljon.com/mangas/*
@@ -4539,11 +4539,20 @@
           "margin-bottom:12px;padding:12px;border-radius:10px;border:1px solid #b45309;background:rgba(180,83,9,.18);";
         block.innerHTML = `
           <p style="margin:0 0 4px;font-weight:600;color:#fbbf24">⚠️ Doublons — ${kind === "chapter" ? "chapitres" : "tomes"}</p>
-          <p style="margin:0 0 10px;font-size:0.85rem;color:#fcd34d">Même numéro et même édition cochés dans plusieurs sections (Simple et Collector peuvent coexister).</p>`;
+          <p style="margin:0 0 10px;font-size:0.85rem;color:#fcd34d">Même numéro coché dans plusieurs sections. L'édition simple est préselectionnée — changez-la si vous voulez le collector ou une autre variante.</p>`;
         for (const [key, candidates] of conflicts) {
           const wrap = document.createElement("div");
           wrap.style.marginBottom = "10px";
           wrap.innerHTML = `<p style="margin:0 0 4px;font-weight:600">${formatConflictGroupTitle(candidates)}</p>`;
+          if (!conflictChoices[kind][key]) {
+            const preferred =
+              candidates.find((candidate) =>
+                /volume simple|broche/.test(normalizeAscii(candidate.sectionTitle || "")),
+              ) ||
+              candidates.find((candidate) => candidate.editionType !== "collector") ||
+              candidates[0];
+            if (preferred) conflictChoices[kind][key] = preferred.entryId;
+          }
           for (const candidate of candidates) {
             const label = document.createElement("label");
             label.style.cssText =

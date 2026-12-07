@@ -2,6 +2,7 @@ import type { ScrapePayloadV1 } from "@/types/database";
 import { absolutizeNautiljonUrl } from "@/utils/nautiljonSearchParser";
 import { normalizeCoverImageUrl } from "@/utils/coverUrl";
 import { findNautiljonMetaChunk } from "@/utils/nautiljonFicheMeta";
+import { classifyNautiljonVolumeVariant } from "@/utils/volumeNumber";
 
 export { extractFicheFactChunk } from "@/utils/nautiljonFicheMeta";
 
@@ -252,6 +253,7 @@ function parseUnVolCard(
     ),
   );
   if (!hrefMatch?.[1] || !hrefMatch[2]) return null;
+  if (classifyNautiljonVolumeVariant(hrefMatch[1], block) !== "simple") return null;
   if (isUpcomingVolumeCard(block)) return null;
 
   const num = Number(hrefMatch[2]);
@@ -279,6 +281,43 @@ function parseUnVolCard(
     catalogPrice,
     pageUrl,
   };
+}
+
+/**
+ * @description Découpe les sections `h3` (Volume simple, Collector, Spécial, Coffret).
+ */
+function splitVolumeSections(html: string): Array<{ title: string; html: string }> {
+  const sections: Array<{ title: string; html: string }> = [];
+  const re = /<h3\b[^>]*>([\s\S]*?)<\/h3>([\s\S]*?)(?=<h3\b|$)/gi;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(html)) != null) {
+    const title = decodeHtml(stripTags(match[1] ?? "")).replace(/\s+/g, " ").trim();
+    if (!title) continue;
+    sections.push({ title, html: match[2] ?? "" });
+  }
+  return sections;
+}
+
+/**
+ * @description HTML des seules sections simples.
+ * S'il existe un « Volume simple », Collector / Spécial / Coffret sont ignorés.
+ * @param scopeHtml - Bloc édition VF.
+ */
+function htmlForSimpleVolumes(scopeHtml: string): string {
+  const sections = splitVolumeSections(scopeHtml);
+  if (sections.length === 0) return scopeHtml;
+
+  const simple = sections.filter(
+    (section) => classifyNautiljonVolumeVariant("", section.title) === "simple",
+  );
+  if (simple.length > 0) {
+    return simple.map((section) => section.html).join("\n");
+  }
+
+  const onlyVariants = sections.every(
+    (section) => classifyNautiljonVolumeVariant("", section.title) !== "simple",
+  );
+  return onlyVariants ? "" : scopeHtml;
 }
 
 /**
@@ -379,7 +418,7 @@ export function extractNautiljonVfVolumeRows(
   )?.[1];
   if (!seriesSlug) return [];
 
-  const scopeHtml = resolveVfScopeHtml(html);
+  const scopeHtml = htmlForSimpleVolumes(resolveVfScopeHtml(html));
   const fromCards = extractVolumesFromUnVolCards(scopeHtml, seriesSlug);
   const raw =
     fromCards.length > 0
