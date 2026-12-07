@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.3.17] - 2026-12-07
+
+### Changé
+- Bibliothèque mobile : la recherche reste visible. Tri, dossier, source et pastilles MAL / AniList sont dans le panneau replié. L'épingle et les séries masquées sont sur la ligne du résultat.
+
 ## [1.3.16] - 2026-12-07
 
 ### Changé
