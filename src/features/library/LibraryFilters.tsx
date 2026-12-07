@@ -735,53 +735,73 @@ export function LibraryFilters({
     </button>
   );
 
+  const archiveFolderSelect =
+    !isAnime && devMode ? (
+      <select
+        className="library-source-filter library-archive-folder-filter"
+        value={filters.localArchiveStatusFolder ?? ""}
+        aria-label="Filtrer par dossier d'archive locale"
+        title="Filtrer par dossier d'archive (mode dév)"
+        onChange={(event) =>
+          onChange({
+            ...filters,
+            localArchiveStatusFolder: event.target.value,
+          })
+        }
+      >
+        {LOCAL_ARCHIVE_STATUS_FILTER_OPTIONS.map((option) => (
+          <option key={option.value || "all"} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    ) : null;
+
+  const mihonSourceSelect =
+    !isAnime &&
+    (mihonSourceOptions.length > 0 || Boolean(filters.mihonSourceId?.trim())) ? (
+      <select
+        className="library-source-filter"
+        value={filters.mihonSourceId ?? ""}
+        aria-label="Filtrer par source Mihon"
+        title="Filtrer par source Mihon"
+        onChange={(event) =>
+          onChange({
+            ...filters,
+            mihonSourceId: event.target.value,
+          })
+        }
+      >
+        <option value="">Toutes les sources</option>
+        {mihonSourceOptions.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.label} ({option.count})
+          </option>
+        ))}
+      </select>
+    ) : null;
+
   const sortRowNode = (
     <div className="library-sort-row">
       {sortSelect}
-      {!isAnime && devMode ? (
-        <select
-          className="library-source-filter library-archive-folder-filter"
-          value={filters.localArchiveStatusFolder ?? ""}
-          aria-label="Filtrer par dossier d'archive locale"
-          title="Filtrer par dossier d'archive (mode dév)"
-          onChange={(event) =>
-            onChange({
-              ...filters,
-              localArchiveStatusFolder: event.target.value,
-            })
-          }
-        >
-          {LOCAL_ARCHIVE_STATUS_FILTER_OPTIONS.map((option) => (
-            <option key={option.value || "all"} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      ) : null}
-      {!isAnime &&
-      (mihonSourceOptions.length > 0 ||
-        Boolean(filters.mihonSourceId?.trim())) ? (
-        <select
-          className="library-source-filter"
-          value={filters.mihonSourceId ?? ""}
-          aria-label="Filtrer par source Mihon"
-          title="Filtrer par source Mihon"
-          onChange={(event) =>
-            onChange({
-              ...filters,
-              mihonSourceId: event.target.value,
-            })
-          }
-        >
-          <option value="">Toutes les sources</option>
-          {mihonSourceOptions.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.label} ({option.count})
-            </option>
-          ))}
-        </select>
-      ) : null}
+      {archiveFolderSelect}
+      {mihonSourceSelect}
       {sortDefaultButton}
+    </div>
+  );
+
+  const phoneFilterRows = (
+    <div className="library-filters-mobile-controls">
+      <div className="library-filters-phone-filter-row">
+        {sortSelect}
+        {archiveFolderSelect}
+      </div>
+      {mihonSourceSelect || idPresencePills ? (
+        <div className="library-filters-phone-filter-row">
+          {mihonSourceSelect}
+          {idPresencePills}
+        </div>
+      ) : null}
     </div>
   );
 
@@ -809,59 +829,57 @@ export function LibraryFilters({
     </button>
   );
 
+  const showingHidden = isAnime
+    ? filters.showHiddenAnimes
+    : filters.showHiddenWorks;
+
+  const hiddenSeriesButton = (
+    <button
+      type="button"
+      className={`library-filters-reset-btn${
+        showingHidden ? " library-filters-reset-btn--active" : ""
+      }`}
+      onClick={() =>
+        onChange(
+          isAnime
+            ? { ...filters, showHiddenAnimes: !filters.showHiddenAnimes }
+            : { ...filters, showHiddenWorks: !filters.showHiddenWorks },
+        )
+      }
+      title={
+        showingHidden
+          ? "Revenir à ma liste (masquer les séries cachées)"
+          : "Afficher les séries masquées"
+      }
+      aria-label={
+        showingHidden ? "Revenir à ma liste" : "Afficher les séries masquées"
+      }
+      aria-pressed={showingHidden}
+    >
+      {showingHidden ? (
+        <EyeOff size={18} aria-hidden />
+      ) : (
+        <Eye size={18} aria-hidden />
+      )}
+    </button>
+  );
+
+  const resetFiltersButton = hasActiveFilters ? (
+    <button
+      type="button"
+      className="library-filters-reset-btn"
+      onClick={resetFilters}
+      title="Réinitialiser les filtres"
+      aria-label="Réinitialiser les filtres"
+    >
+      <RotateCcw size={18} aria-hidden />
+    </button>
+  ) : null;
+
   const filterActionsNode = (
     <div className="library-filters-actions">
-      <button
-        type="button"
-        className={`library-filters-reset-btn${
-          (isAnime ? filters.showHiddenAnimes : filters.showHiddenWorks)
-            ? " library-filters-reset-btn--active"
-            : ""
-        }`}
-        onClick={() =>
-          onChange(
-            isAnime
-              ? {
-                  ...filters,
-                  showHiddenAnimes: !filters.showHiddenAnimes,
-                }
-              : {
-                  ...filters,
-                  showHiddenWorks: !filters.showHiddenWorks,
-                },
-          )
-        }
-        title={
-          (isAnime ? filters.showHiddenAnimes : filters.showHiddenWorks)
-            ? "Revenir à ma liste (masquer les séries cachées)"
-            : "Afficher les séries masquées"
-        }
-        aria-label={
-          (isAnime ? filters.showHiddenAnimes : filters.showHiddenWorks)
-            ? "Revenir à ma liste"
-            : "Afficher les séries masquées"
-        }
-        aria-pressed={
-          isAnime ? filters.showHiddenAnimes : filters.showHiddenWorks
-        }
-      >
-        {(isAnime ? filters.showHiddenAnimes : filters.showHiddenWorks) ? (
-          <EyeOff size={18} aria-hidden />
-        ) : (
-          <Eye size={18} aria-hidden />
-        )}
-      </button>
-      {hasActiveFilters ? (
-        <button
-          type="button"
-          className="library-filters-reset-btn"
-          onClick={resetFilters}
-          title="Réinitialiser les filtres"
-          aria-label="Réinitialiser les filtres"
-        >
-          <RotateCcw size={18} aria-hidden />
-        </button>
-      ) : null}
+      {hiddenSeriesButton}
+      {resetFiltersButton}
       {filtersHelpButton}
       {scrollTopButton}
     </div>
@@ -869,57 +887,8 @@ export function LibraryFilters({
 
   const touchPinnedActionsNode = (
     <>
-      <button
-        type="button"
-        className={`library-filters-reset-btn${
-          (isAnime ? filters.showHiddenAnimes : filters.showHiddenWorks)
-            ? " library-filters-reset-btn--active"
-            : ""
-        }`}
-        onClick={() =>
-          onChange(
-            isAnime
-              ? {
-                  ...filters,
-                  showHiddenAnimes: !filters.showHiddenAnimes,
-                }
-              : {
-                  ...filters,
-                  showHiddenWorks: !filters.showHiddenWorks,
-                },
-          )
-        }
-        title={
-          (isAnime ? filters.showHiddenAnimes : filters.showHiddenWorks)
-            ? "Revenir à ma liste (masquer les séries cachées)"
-            : "Afficher les séries masquées"
-        }
-        aria-label={
-          (isAnime ? filters.showHiddenAnimes : filters.showHiddenWorks)
-            ? "Revenir à ma liste"
-            : "Afficher les séries masquées"
-        }
-        aria-pressed={
-          isAnime ? filters.showHiddenAnimes : filters.showHiddenWorks
-        }
-      >
-        {(isAnime ? filters.showHiddenAnimes : filters.showHiddenWorks) ? (
-          <EyeOff size={18} aria-hidden />
-        ) : (
-          <Eye size={18} aria-hidden />
-        )}
-      </button>
-      {hasActiveFilters ? (
-        <button
-          type="button"
-          className="library-filters-reset-btn"
-          onClick={resetFilters}
-          title="Réinitialiser les filtres"
-          aria-label="Réinitialiser les filtres"
-        >
-          <RotateCcw size={18} aria-hidden />
-        </button>
-      ) : null}
+      {hiddenSeriesButton}
+      {resetFiltersButton}
       {filtersHelpButton}
     </>
   );
@@ -1014,10 +983,27 @@ export function LibraryFilters({
           {mobileFiltersToggleButton}
           {touchTabletLayout ? sortRowNode : null}
           {searchFieldNode}
-          {idPresencePills}
-          {touchPinnedActionsNode}
+          {touchTabletLayout ? idPresencePills : null}
+          {touchPhoneLayout ? (
+            <>
+              {resetFiltersButton}
+              {filtersHelpButton}
+            </>
+          ) : (
+            touchPinnedActionsNode
+          )}
         </div>
-        {resultCountNode}
+        {touchPhoneLayout ? (
+          <div className="library-filters-phone-summary">
+            {resultCountNode}
+            <div className="library-filters-phone-summary-actions">
+              {sortDefaultButton}
+              {hiddenSeriesButton}
+            </div>
+          </div>
+        ) : (
+          resultCountNode
+        )}
       </div>
 
       {/* Desktop — barre principale + grille filtres */}
@@ -1041,9 +1027,7 @@ export function LibraryFilters({
 
       {!collapsedOnMobile ? (
         <div className="library-filters-mobile-drawer">
-          {touchPhoneLayout ? (
-            <div className="library-filters-mobile-controls">{sortRowNode}</div>
-          ) : null}
+          {touchPhoneLayout ? phoneFilterRows : null}
           {touchDrawerFilters}
         </div>
       ) : null}

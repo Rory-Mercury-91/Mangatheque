@@ -105,6 +105,56 @@
   max-width: none;
 }
 
+.library-filters--touch-phone .library-filters-mobile-controls {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.library-filters-phone-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.library-filters-phone-filter-row .library-sort,
+.library-filters-phone-filter-row .library-source-filter {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+}
+
+.library-filters-phone-filter-row .library-filters-dev-ids {
+  flex: 0 0 auto;
+  margin-inline: 0;
+}
+
+.library-filters-phone-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.library-filters-phone-summary .library-filters-count {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+  align-self: center;
+}
+
+.library-filters-phone-summary-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
 .library-filters-mobile-drawer .library-filters-colored-grid {
   min-width: 0;
 }
