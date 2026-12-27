@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.18] - 2026-12-27
+
+### Ajouté
+- Trackers : la page vérifie vraiment la session MAL / AniList. Un jeton expiré est renouvelé tout seul. Si le compte n'est plus reconnu, l'état passe à « Session expirée » avec un bouton Reconnecter.
+
+### Corrigé
+- Agenda Adkami : l'extraction suit la nouvelle page (colonnes de la semaine, horaires, liens d'épisodes).
+
 ## [1.3.17] - 2026-12-07
 
 ### Changé
