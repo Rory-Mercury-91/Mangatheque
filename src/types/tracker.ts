@@ -10,6 +10,17 @@ export interface UserTrackerAccount {
   updatedAt: string;
 }
 
+/** Résultat d'une vérification de session MAL / AniList. */
+export type TrackerSessionState = "checking" | "valid" | "expired" | "unknown";
+
+/** État affiché après contrôle du jeton auprès de l'API. */
+export interface TrackerSessionCheck {
+  provider: TrackerProvider;
+  state: TrackerSessionState;
+  username: string | null;
+  message: string | null;
+}
+
 /** Progression distante normalisée. */
 export interface TrackerRemoteProgress {
   provider: TrackerProvider;

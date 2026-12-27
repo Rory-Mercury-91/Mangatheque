@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link2, RefreshCw, Unlink } from "lucide-react";
 import { StickyAlert } from "@/components/common/StickyAlert";
 import {
@@ -20,18 +20,13 @@ import {
   runExclusiveTrackerSync,
   TrackerSyncBusyError,
 } from "@/services/tracker/trackerAutoSync";
-import {
-  disconnectTrackerAccount,
-  fetchLinkedTrackerAccounts,
-} from "@/services/tracker/trackerTokenService";
+import { disconnectTrackerAccount } from "@/services/tracker/trackerTokenService";
+import { useLinkedTrackerSessions } from "@/hooks/useLinkedTrackerSessions";
 import { useTrackerSyncBusy } from "@/hooks/useTrackerSyncBusy";
 import { getTrackerSyncReport } from "@/services/tracker/trackerSyncReportStore";
 import { TrackerSyncReportButton } from "@/components/layout/TrackerSyncReportButton";
-import type {
-  TrackerProvider,
-  TrackerSyncProgress,
-  UserTrackerAccount,
-} from "@/types/tracker";
+import { TrackerAccountStatus } from "@/features/tracker/TrackerAccountStatus";
+import type { TrackerProvider, TrackerSyncProgress } from "@/types/tracker";
 import "@/features/tracker/TrackerModal.css";
 
 type ProgressByProvider = Partial<Record<TrackerProvider, TrackerSyncProgress>>;
@@ -41,41 +36,40 @@ type ProgressByProvider = Partial<Record<TrackerProvider, TrackerSyncProgress>>;
  */
 export function TrackersPanel() {
   const syncLocked = useTrackerSyncBusy();
-  const [accounts, setAccounts] = useState<UserTrackerAccount[]>([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    accounts,
+    byProvider,
+    sessions,
+    loading,
+    checking,
+    error: loadError,
+    expiredProviders,
+    reload: load,
+  } = useLinkedTrackerSessions();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [failureReport, setFailureReport] = useState<string | null>(null);
+  const [sessionAlertDismissed, setSessionAlertDismissed] = useState(false);
+  const [loadErrorDismissed, setLoadErrorDismissed] = useState(false);
   const [progressByProvider, setProgressByProvider] =
     useState<ProgressByProvider>({});
 
   /** Boutons sync grisés si sync locale ou sync auto/globale déjà en cours. */
   const syncButtonsDisabled = busy != null || syncLocked;
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      setAccounts(await fetchLinkedTrackerAccounts());
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Chargement impossible.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const displayedError = error ?? (loadErrorDismissed ? null : loadError);
+  const allLinkedExpired =
+    accounts.length > 0 && expiredProviders.length === accounts.length;
 
   useEffect(() => {
-    void load();
-  }, [load]);
-
-  const byProvider = useMemo(() => {
-    const map = new Map<TrackerProvider, UserTrackerAccount>();
-    for (const account of accounts) {
-      map.set(account.provider, account);
+    if (expiredProviders.length > 0) {
+      setSessionAlertDismissed(false);
     }
-    return map;
-  }, [accounts]);
+  }, [expiredProviders]);
+
+  useEffect(() => {
+    setLoadErrorDismissed(false);
+  }, [loadError]);
 
   const setProviderProgress = useCallback(
     (provider: TrackerProvider, progress: TrackerSyncProgress | null) => {
@@ -276,11 +270,13 @@ export function TrackersPanel() {
             <button
               type="button"
               className="btn-secondary btn-sm trackers-accounts-sync"
-              disabled={syncButtonsDisabled}
+              disabled={syncButtonsDisabled || checking || allLinkedExpired}
               title={
-                syncLocked
-                  ? "Une synchronisation est déjà en cours"
-                  : "Lancer une sync manga + anime"
+                allLinkedExpired
+                  ? "Reconnectez un compte tracker avant de synchroniser"
+                  : syncLocked
+                    ? "Une synchronisation est déjà en cours"
+                    : "Lancer une sync manga + anime"
               }
               aria-label="Sync global"
               onClick={() => void handleSyncGlobal()}
@@ -302,6 +298,10 @@ export function TrackersPanel() {
               ] as const
             ).map(({ provider, label }) => {
               const account = byProvider.get(provider);
+              const session = sessions[provider];
+              const sessionExpired = session?.state === "expired";
+              const sessionChecking =
+                Boolean(account) && (!session || session.state === "checking");
               const configured = isTrackerProviderConfigured(provider);
               const progress = progressByProvider[provider];
               const percent =
@@ -319,30 +319,42 @@ export function TrackersPanel() {
                   <div className="tracker-modal-row-top">
                     <div className="tracker-modal-row-main">
                       <strong>{label}</strong>
-                      {account ? (
-                        <span className="tracker-modal-linked">
-                          Lié
-                          {account.externalUsername
-                            ? ` · ${account.externalUsername}`
-                            : ""}
-                        </span>
-                      ) : (
-                        <span className="tracker-modal-unlinked">
-                          {configured ? "Non lié" : "Clé API absente"}
-                        </span>
-                      )}
+                      <TrackerAccountStatus
+                        account={account}
+                        session={session}
+                        configured={configured}
+                      />
                     </div>
                     <div className="tracker-modal-row-actions">
+                      {account && sessionExpired ? (
+                        <button
+                          type="button"
+                          className="btn-primary btn-sm"
+                          disabled={busy != null || !configured}
+                          title="Reconnecter"
+                          aria-label="Reconnecter"
+                          onClick={() => void handleConnect(provider)}
+                        >
+                          <Link2 size={14} aria-hidden />
+                          <span className="tracker-btn-label">Reconnecter</span>
+                        </button>
+                      ) : null}
                       {account ? (
                         <>
                           <button
                             type="button"
                             className="btn-secondary btn-sm"
-                            disabled={syncButtonsDisabled}
+                            disabled={
+                              syncButtonsDisabled ||
+                              sessionExpired ||
+                              sessionChecking
+                            }
                             title={
-                              syncLocked
-                                ? "Une synchronisation est déjà en cours"
-                                : "Sync manga"
+                              sessionExpired
+                                ? "Reconnectez le compte avant de synchroniser"
+                                : syncLocked
+                                  ? "Une synchronisation est déjà en cours"
+                                  : "Sync manga"
                             }
                             aria-label="Sync manga"
                             onClick={() => void handleSyncManga(provider)}
@@ -354,11 +366,17 @@ export function TrackersPanel() {
                             <button
                               type="button"
                               className="btn-secondary btn-sm"
-                              disabled={syncButtonsDisabled}
+                              disabled={
+                                syncButtonsDisabled ||
+                                sessionExpired ||
+                                sessionChecking
+                              }
                               title={
-                                syncLocked
-                                  ? "Une synchronisation est déjà en cours"
-                                  : "Sync anime"
+                                sessionExpired
+                                  ? "Reconnectez le compte avant de synchroniser"
+                                  : syncLocked
+                                    ? "Une synchronisation est déjà en cours"
+                                    : "Sync anime"
                               }
                               aria-label="Sync anime"
                               onClick={() => void handleSyncAnime()}
@@ -444,13 +462,32 @@ export function TrackersPanel() {
           </ul>
         )}
 
-        {error ? (
+        {expiredProviders.length > 0 && !sessionAlertDismissed ? (
+          <StickyAlert
+            variant="warning"
+            title="Session tracker expirée"
+            onDismiss={() => setSessionAlertDismissed(true)}
+          >
+            {expiredProviders
+              .map((provider) =>
+                provider === "mal" ? "MyAnimeList" : "AniList",
+              )
+              .join(" et ")}{" "}
+            {expiredProviders.length > 1
+              ? "n'acceptent plus la session. Reconnectez les comptes concernés."
+              : "n'accepte plus la session. Reconnectez le compte."}
+          </StickyAlert>
+        ) : null}
+        {displayedError ? (
           <StickyAlert
             variant="error"
             title="Erreur de synchronisation"
-            onDismiss={() => setError(null)}
+            onDismiss={() => {
+              setError(null);
+              setLoadErrorDismissed(true);
+            }}
           >
-            {error}
+            {displayedError}
           </StickyAlert>
         ) : null}
         {info ? (

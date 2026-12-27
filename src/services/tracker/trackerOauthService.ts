@@ -145,17 +145,57 @@ export async function startMalOauth(): Promise<void> {
   await openExternalUrl(url.toString());
 }
 
+/** Jetons renvoyés par MAL ou AniList. */
+export interface TrackerOauthTokens {
+  accessToken: string;
+  refreshToken: string | null;
+  expiresAt: string | null;
+}
+
+/**
+ * @description Lit access_token / refresh_token / expires_in d'une réponse OAuth.
+ * @param body - Corps JSON brut.
+ * @param providerLabel - Nom affiché dans l'erreur.
+ * @returns Les jetons normalisés.
+ */
+function parseOauthTokenResponse(
+  body: string,
+  providerLabel: string,
+): TrackerOauthTokens {
+  let json: {
+    access_token?: string;
+    refresh_token?: string;
+    expires_in?: number;
+  };
+  try {
+    json = JSON.parse(body) as typeof json;
+  } catch {
+    throw new Error(`Réponse ${providerLabel} invalide (JSON attendu).`);
+  }
+
+  if (!json.access_token) {
+    throw new Error(`Réponse ${providerLabel} sans access_token.`);
+  }
+
+  const expiresAt =
+    typeof json.expires_in === "number"
+      ? new Date(Date.now() + json.expires_in * 1000).toISOString()
+      : null;
+
+  return {
+    accessToken: json.access_token,
+    refreshToken: json.refresh_token ?? null,
+    expiresAt,
+  };
+}
+
 /**
  * @description Échange le code AniList contre un access_token.
  */
 export async function exchangeAniListAuthorizationCode(
   code: string,
   state: string | null,
-): Promise<{
-  accessToken: string;
-  refreshToken: string | null;
-  expiresAt: string | null;
-}> {
+): Promise<TrackerOauthTokens> {
   const expectedState = readOauthStorage(OAUTH_STATE_KEY);
   const redirectUri =
     readOauthStorage(OAUTH_REDIRECT_URI_KEY) ?? getTrackerRedirectUrl();
@@ -194,31 +234,45 @@ export async function exchangeAniListAuthorizationCode(
     );
   }
 
-  let json: {
-    access_token?: string;
-    refresh_token?: string;
-    expires_in?: number;
-  };
-  try {
-    json = JSON.parse(response.body) as typeof json;
-  } catch {
-    throw new Error("Réponse AniList invalide (JSON attendu).");
+  return parseOauthTokenResponse(response.body, "AniList");
+}
+
+/**
+ * @description Renouvelle le jeton AniList avec le refresh_token.
+ * @param refreshToken - Jeton de renouvellement enregistré.
+ * @returns Les nouveaux jetons.
+ */
+export async function refreshAniListAccessToken(
+  refreshToken: string,
+): Promise<TrackerOauthTokens> {
+  const clientSecret = getAniListClientSecret();
+  if (!clientSecret) {
+    throw new Error(
+      "VITE_ANILIST_CLIENT_SECRET manquant — ajoutez le secret AniList dans .env et les secrets GitHub Actions.",
+    );
   }
 
-  if (!json.access_token) {
-    throw new Error("Réponse AniList sans access_token.");
+  const { postOauthTokenRequest } = await import(
+    "@/services/tracker/oauthHttp"
+  );
+  const response = await postOauthTokenRequest(
+    "https://anilist.co/api/v2/oauth/token",
+    "application/json",
+    JSON.stringify({
+      grant_type: "refresh_token",
+      client_id: getAniListClientId(),
+      client_secret: clientSecret,
+      refresh_token: refreshToken,
+    }),
+  );
+
+  if (response.status < 200 || response.status >= 300) {
+    throw new Error(
+      `Renouvellement AniList impossible : ${response.body || response.status}`,
+    );
   }
 
-  const expiresAt =
-    typeof json.expires_in === "number"
-      ? new Date(Date.now() + json.expires_in * 1000).toISOString()
-      : null;
-
-  return {
-    accessToken: json.access_token,
-    refreshToken: json.refresh_token ?? null,
-    expiresAt,
-  };
+  return parseOauthTokenResponse(response.body, "AniList");
 }
 
 /**
@@ -227,11 +281,7 @@ export async function exchangeAniListAuthorizationCode(
 export async function exchangeMalAuthorizationCode(
   code: string,
   state: string | null,
-): Promise<{
-  accessToken: string;
-  refreshToken: string | null;
-  expiresAt: string | null;
-}> {
+): Promise<TrackerOauthTokens> {
   const expectedState = readOauthStorage(OAUTH_STATE_KEY);
   const verifier = readOauthStorage(MAL_PKCE_VERIFIER_KEY);
   const redirectUri =
@@ -270,31 +320,39 @@ export async function exchangeMalAuthorizationCode(
     );
   }
 
-  let json: {
-    access_token?: string;
-    refresh_token?: string;
-    expires_in?: number;
-  };
-  try {
-    json = JSON.parse(response.body) as typeof json;
-  } catch {
-    throw new Error("Réponse MAL invalide (JSON attendu).");
+  return parseOauthTokenResponse(response.body, "MAL");
+}
+
+/**
+ * @description Renouvelle le jeton MyAnimeList avec le refresh_token (client public PKCE).
+ * @param refreshToken - Jeton de renouvellement enregistré.
+ * @returns Les nouveaux jetons.
+ */
+export async function refreshMalAccessToken(
+  refreshToken: string,
+): Promise<TrackerOauthTokens> {
+  const body = new URLSearchParams({
+    client_id: getMalClientId(),
+    grant_type: "refresh_token",
+    refresh_token: refreshToken,
+  });
+
+  const { postOauthTokenRequest } = await import(
+    "@/services/tracker/oauthHttp"
+  );
+  const response = await postOauthTokenRequest(
+    "https://myanimelist.net/v1/oauth2/token",
+    "application/x-www-form-urlencoded",
+    body.toString(),
+  );
+
+  if (response.status < 200 || response.status >= 300) {
+    throw new Error(
+      `Renouvellement MAL impossible : ${response.body || response.status}`,
+    );
   }
 
-  if (!json.access_token) {
-    throw new Error("Réponse MAL sans access_token.");
-  }
-
-  const expiresAt =
-    typeof json.expires_in === "number"
-      ? new Date(Date.now() + json.expires_in * 1000).toISOString()
-      : null;
-
-  return {
-    accessToken: json.access_token,
-    refreshToken: json.refresh_token ?? null,
-    expiresAt,
-  };
+  return parseOauthTokenResponse(response.body, "MAL");
 }
 
 /**

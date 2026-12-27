@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link2, Unlink } from "lucide-react";
 import { Modal } from "@/components/common/Modal";
 import {
@@ -16,12 +16,11 @@ import {
   runExclusiveTrackerSync,
   TrackerSyncBusyError,
 } from "@/services/tracker/trackerAutoSync";
-import {
-  disconnectTrackerAccount,
-  fetchLinkedTrackerAccounts,
-} from "@/services/tracker/trackerTokenService";
+import { disconnectTrackerAccount } from "@/services/tracker/trackerTokenService";
+import { useLinkedTrackerSessions } from "@/hooks/useLinkedTrackerSessions";
 import { useTrackerSyncBusy } from "@/hooks/useTrackerSyncBusy";
-import type { TrackerProvider, UserTrackerAccount } from "@/types/tracker";
+import { TrackerAccountStatus } from "@/features/tracker/TrackerAccountStatus";
+import type { TrackerProvider } from "@/types/tracker";
 import "./TrackerModal.css";
 
 export interface TrackerModalProps {
@@ -34,56 +33,19 @@ export interface TrackerModalProps {
  */
 export function TrackerModal({ open, onClose }: TrackerModalProps) {
   const syncLocked = useTrackerSyncBusy();
-  const [accounts, setAccounts] = useState<UserTrackerAccount[]>([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    byProvider,
+    sessions,
+    loading,
+    error: loadError,
+    reload: load,
+  } = useLinkedTrackerSessions(open);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const redirectUri = useMemo(() => getTrackerRedirectUrl(), []);
   const syncButtonsDisabled = busy != null || syncLocked;
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      setAccounts(await fetchLinkedTrackerAccounts());
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Chargement impossible.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    void load();
-  }, [open, load]);
-
-  // Recharge le statut après retour du navigateur OAuth
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const refresh = () => {
-      void load();
-    };
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, [open, load]);
-
-  const byProvider = useMemo(() => {
-    const map = new Map<TrackerProvider, UserTrackerAccount>();
-    for (const account of accounts) {
-      map.set(account.provider, account);
-    }
-    return map;
-  }, [accounts]);
+  const displayedError = error ?? loadError;
 
   const handleConnect = async (provider: TrackerProvider) => {
     setBusy(`connect-${provider}`);
@@ -202,35 +164,49 @@ export function TrackerModal({ open, onClose }: TrackerModalProps) {
               ] as const
             ).map(({ provider, label }) => {
               const account = byProvider.get(provider);
+              const session = sessions[provider];
+              const sessionExpired = session?.state === "expired";
+              const sessionChecking =
+                Boolean(account) && (!session || session.state === "checking");
               const configured = isTrackerProviderConfigured(provider);
               return (
                 <li key={provider} className="tracker-modal-row">
                   <div className="tracker-modal-row-main">
                     <strong>{label}</strong>
-                    {account ? (
-                      <span className="tracker-modal-linked">
-                        Lié
-                        {account.externalUsername
-                          ? ` · ${account.externalUsername}`
-                          : ""}
-                      </span>
-                    ) : (
-                      <span className="tracker-modal-unlinked">
-                        {configured ? "Non lié" : "Clé API absente"}
-                      </span>
-                    )}
+                    <TrackerAccountStatus
+                      account={account}
+                      session={session}
+                      configured={configured}
+                    />
                   </div>
                   <div className="tracker-modal-row-actions">
+                    {account && sessionExpired ? (
+                      <button
+                        type="button"
+                        className="btn-primary btn-sm"
+                        disabled={busy != null || !configured}
+                        onClick={() => void handleConnect(provider)}
+                      >
+                        <Link2 size={14} aria-hidden />
+                        Reconnecter
+                      </button>
+                    ) : null}
                     {account ? (
                       <>
                         <button
                           type="button"
                           className="btn-secondary btn-sm"
-                          disabled={syncButtonsDisabled}
+                          disabled={
+                            syncButtonsDisabled ||
+                            sessionExpired ||
+                            sessionChecking
+                          }
                           title={
-                            syncLocked
-                              ? "Une synchronisation est déjà en cours"
-                              : undefined
+                            sessionExpired
+                              ? "Reconnectez le compte avant de synchroniser"
+                              : syncLocked
+                                ? "Une synchronisation est déjà en cours"
+                                : undefined
                           }
                           onClick={() => void handleSyncAll(provider)}
                         >
@@ -264,9 +240,9 @@ export function TrackerModal({ open, onClose }: TrackerModalProps) {
           </ul>
         )}
 
-        {error ? (
+        {displayedError ? (
           <p className="tracker-modal-error" role="alert">
-            {error}
+            {displayedError}
           </p>
         ) : null}
         {info ? <p className="tracker-modal-info">{info}</p> : null}

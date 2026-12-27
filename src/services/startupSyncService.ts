@@ -13,7 +13,10 @@ import {
   TrackerSyncBusyError,
 } from "@/services/tracker/trackerAutoSync";
 import { syncGlobalTrackers } from "@/services/tracker/animeSyncService";
-import { fetchTrackerAccessToken } from "@/services/tracker/trackerTokenService";
+import {
+  fetchLinkedTrackerAccounts,
+  fetchTrackerAccessToken,
+} from "@/services/tracker/trackerTokenService";
 
 /** Délai après Dashboard prêt avant lancement de la séquence. */
 export const STARTUP_SYNC_DELAY_MS = 20_000;
@@ -378,10 +381,13 @@ export async function runStartupSyncPipeline(
       const malToken = await fetchTrackerAccessToken("mal");
       const anilistToken = await fetchTrackerAccessToken("anilist");
       if (!malToken && !anilistToken) {
+        const linkedAccounts = await fetchLinkedTrackerAccounts();
         setStep(
           "trackersGlobal",
           "skipped",
-          "Aucun compte tracker lié.",
+          linkedAccounts.length > 0
+            ? "Session tracker expirée. Reconnectez MAL / AniList dans Trackers."
+            : "Aucun compte tracker lié.",
         );
       } else if (!isTrackersGlobalDue()) {
         setStep(

@@ -487,7 +487,12 @@ async function anilistQuery<T>(
   });
 
   if (response.status < 200 || response.status >= 300) {
-    throw new Error(`AniList HTTP ${response.status}`);
+    const detail = response.body.trim().slice(0, 180);
+    throw new Error(
+      detail
+        ? `AniList HTTP ${response.status} : ${detail}`
+        : `AniList HTTP ${response.status}`,
+    );
   }
 
   let json: {
